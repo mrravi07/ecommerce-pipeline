@@ -1,0 +1,4 @@
+-r ../requirements.txt
+statsmodels==0.14.6
+streamlit-autorefresh==1.0.1
+textblob==0.20.0

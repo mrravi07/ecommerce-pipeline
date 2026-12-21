@@ -4,7 +4,7 @@ import os
 os.makedirs("processed_data", exist_ok=True)
 
 # raw data read
-df = pd.read_csv("raw_data/orders.csv")
+df = pd.read_csv("runtime/legacy/orders.csv")
 
 # duplicate remove
 df.drop_duplicates(inplace=True)

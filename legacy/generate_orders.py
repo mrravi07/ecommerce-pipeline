@@ -1,4 +1,5 @@
 import pandas as pd
+from pathlib import Path
 import random
 from datetime import datetime, timedelta
 from itertools import product
@@ -124,6 +125,7 @@ for i in range(2000):
 
 # ---------------- SAVE ----------------
 df = pd.DataFrame(data)
-df.to_csv("raw_data/orders.csv", index=False)
+Path("runtime/legacy").mkdir(exist_ok=True, parents=True)
+df.to_csv("runtime/legacy/orders.csv", index=False)
 
 print("🔥 FINAL DATA GENERATED (500 Products + Status + Profit + Smart Reviews)")

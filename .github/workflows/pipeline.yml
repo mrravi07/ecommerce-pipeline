@@ -1,41 +1,40 @@
-name: Data Pipeline
+name: Verify order warehouse
 
 on:
-  schedule:
-    - cron: "0 * * * *"
+  push:
+  pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * *"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  run-pipeline:
+  verify:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v3
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Setup Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: "3.10"
-
-      - name: Install dependencies
-        run: pip install pandas textblob
-
-      - name: Generate data
-        run: python data_generator/generate_orders.py
-
-      - name: Transform data
-        run: python processing/transform.py
-
-      - name: Commit & Push
+          python-version: "3.13"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Test rollback, replay, report parity and dashboard filters
+        run: python -m unittest discover -s tests -v
+      - name: Build and independently audit the published files
+        shell: bash
         run: |
-          git config --global user.name "github-actions"
-          git config --global user.email "actions@github.com"
-          git add .
-          git commit -m "auto update data" || echo "no changes"
-          git push origin HEAD:main
+          python pipeline.py
+          python pipeline.py | tee replay.log
+          grep -F "Committed 0 | skipped 4" replay.log
+          python reports/render.py
+          cp -r "runtime/$(cat runtime/current.txt)/parquet" output/parquet
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order-audit
+          path: |
+            output/pdf/order-audit.pdf
+            output/parquet/
+          retention-days: 7

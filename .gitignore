@@ -1,0 +1,11 @@
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.duckdb*
+.pytest_cache/
+runtime/
+tmp/
+.streamlit/secrets.toml
+.env
+output/interview.md

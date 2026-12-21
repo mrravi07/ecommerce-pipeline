@@ -1,295 +1,65 @@
-<p align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=28&pause=1000&color=FFD700&center=true&vCenter=true&width=1000&lines=Scalable+AI+E-Commerce+Platform;Real-Time+Business+Intelligence;AI+Recommendations+%7C+Forecasting+%7C+Analytics;Conversational+Business+Intelligence;Data-Driven+Decision+Making" />
-</p>
+# Ecommerce order warehouse
 
-<h1 align="center">🚀 Scalable AI E-Commerce Platform</h1>
+**What happens when a shipping update arrives after delivery?** In this replay, applying unique events in arrival order would understate delivered order value by **₹4,875,799 (23.8%)**. The warehouse keeps the highest version for each order and retains older updates in history. The result matches all 2,000 orders in the source snapshot.
 
-<h3 align="center">
-Real-Time Analytics • AI Recommendations • Forecasting • Sentiment Analysis • Conversational BI
-</h3>
+[**Read the three-page report**](output/pdf/order-audit.pdf) · [Run locally](#run-locally) · [SQL merge](sql/merge.sql) · [Data model](docs/architecture.md) · [Tests](tests) · [GitHub Actions](https://github.com/mrravi07/ecommerce-pipeline/actions/workflows/pipeline.yml)
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Pandas-150458?style=for-the-badge&logo=pandas"/>
-  <img src="https://img.shields.io/badge/NumPy-013243?style=for-the-badge&logo=numpy"/>
-  <img src="https://img.shields.io/badge/Plotly-3F4F75?style=for-the-badge&logo=plotly"/>
-  <img src="https://img.shields.io/badge/OpenAI-412991?style=for-the-badge"/>
-</p>
+[![Streamlit dashboard showing delivered value by city and the delayed shipping update for order 27](screenshots/audit.png)](output/pdf/order-audit.pdf)
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Business%20Intelligence-AI%20Powered-gold?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Analytics-Real%20Time-blue?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Forecasting-ARIMA-green?style=flat-square"/>
-  <img src="https://img.shields.io/badge/NLP-Sentiment%20Analysis-red?style=flat-square"/>
-</p>
+> **Synthetic case study** · 21 December 2026 cutoff · Seven cities · INR
+>
+> The [original CSV](raw_data/orders.csv) contains one row per order. The [generator](data_generator/events.py) constructs a controlled sequence of status changes, retries and errors. The comparison measures the effect of event ordering in that simulation.
 
----
+## Follow order 27
 
-# 📖 Overview
+A Mumbai order worth **₹191,904** arrives as Placed in file 01. File 03 records delivery at version 3. File 04 brings the missing shipping update at version 2. The [transaction](processing/warehouse.py) stores all three versions. The [merge](sql/merge.sql) leaves version 3 in the current table.
 
-Scalable AI E-Commerce Platform is an end-to-end Business Intelligence and Analytics solution designed to transform raw commerce data into actionable insights through real-time dashboards, predictive analytics, recommendation systems, customer intelligence, and conversational AI.
+Across [67 orders](reports/late_orders.csv), choosing the last unique message would show ₹15,580,742 delivered. Choosing the highest version gives **₹20,456,541**. A [separate Python calculation](tests/test_pipeline.py) reads the physical files and checks both totals against the [SQL comparison](sql/arrival.sql).
 
-The platform provides business leaders, analysts, and decision-makers with a centralized environment for monitoring performance, forecasting growth, understanding customer behavior, and discovering revenue opportunities through AI-powered analytics.
+[![Four stages from CSV ingestion to Parquet publication and the arrival sequence for order 27](screenshots/fulfilment-2.png)](docs/architecture.md)
 
----
+## How the pipeline accounts for each message
 
-# ✨ Core Features
+| Stage | Count | Evidence |
+|---|---:|---|
+| Received | 3,078 | [Four input batches](reports/batches.csv) |
+| Duplicate messages | 40 | Repeated deliveries with identical order ID, version and status |
+| Invalid messages | 12 | [Four unknown orders, four invalid versions and four unsupported statuses](reports/rejects.csv) |
+| Accepted versions | **3,026** | [History](reports/history.csv) retains 67 late versions that leave the current status unchanged |
+| Current orders | **2,000** | [One fact per order](reports/orders.csv) |
 
-## 📊 Real-Time Business Analytics
+**Replay and failure recovery.** A file digest prevents double loading. A conflicting status rolls back the entire batch, including its rejects and audit entry. The second run skipped all four files and reproduced the same seven CSVs.
 
-- Revenue Monitoring
-- Profit Analysis
-- Order Tracking
-- Customer Insights
-- KPI Dashboard
-- Performance Monitoring
+**Publication checks.** Five [SQL checks](sql/checks.sql) returned [zero discrepancies](reports/checks.csv), including all 251 [date and city groups](reports/daily_city.csv). [PyArrow](processing/publish.py) independently read the four Parquet partitions and matched every order ID, group and amount against the source before the dashboard switched to the new release.
 
-## 🧠 AI Recommendation Engine
+## What qualifies as delivered?
 
-- Product Optimization Suggestions
-- Revenue Growth Opportunities
-- Category-Level Recommendations
-- Expansion Insights
-- Business Performance Alerts
+The source assigns order value to every row, including 256 future orders already marked Delivered. The warehouse recomputes price times quantity, gives scheduled orders priority and counts delivered value only for unscheduled deliveries. This metric describes fulfilment. The extract contains no payment or settlement records.
 
-## 📈 Predictive Analytics
+[![Order value split by scheduled, open, cancelled and delivered groups, with reconciliation results](screenshots/fulfilment-3.png)](sql/schema.sql)
 
-- Revenue Forecasting
-- Sales Trend Analysis
-- Future Growth Prediction
-- Business Planning Support
+## Run locally
 
-## 💬 Conversational AI
-
-- Natural Language Queries
-- Business Intelligence Chatbot
-- Interactive Data Exploration
-- AI-Powered Insights
-
-## 😊 Customer Intelligence
-
-- Review Analytics
-- Sentiment Analysis
-- Product Satisfaction Monitoring
-- Customer Feedback Insights
-
-## 🎯 Smart Analytics
-
-- Product-Level Analysis
-- Category Analysis
-- City-Wise Insights
-- Order Status Monitoring
-- Performance Comparisons
-
----
-
-# 🖼️ Platform Preview
-
-## Executive Dashboard
-
-<p align="center">
-  <img src="dashboard.png" width="100%">
-</p>
-
----
-
-## AI Recommendation Engine
-
-<p align="center">
-  <img src="recommendations.png" width="100%">
-</p>
-
----
-
-## Advanced Business Analytics
-
-<p align="center">
-  <img src="analytics.png" width="100%">
-</p>
-
----
-
-## Product & Category Performance
-
-<p align="center">
-  <img src="performance.png" width="100%">
-</p>
-
----
-
-## Customer Intelligence Dashboard
-
-<p align="center">
-  <img src="reviews.png" width="100%">
-</p>
-
----
-
-## Conversational AI Assistant
-
-<p align="center">
-  <img src="chatbot.png" width="100%">
-</p>
-
----
-
-# 🏗️ System Architecture
-
-```mermaid
-flowchart TD
-
-A[Raw Commerce Data]
---> B[Data Processing Layer]
-
-B --> C[Pandas Analytics Engine]
-
-C --> D[Business Intelligence Layer]
-
-D --> E[Executive Dashboard]
-
-D --> F[AI Recommendation Engine]
-
-D --> G[Forecasting Engine]
-
-D --> H[Sentiment Analysis Engine]
-
-E --> I[Business Users]
-
-F --> I
-
-G --> I
-
-H --> I
-
-I --> J[Conversational AI Assistant]
-```
-
-# ⚙️ Technology Stack
-
-| Category | Technologies |
-|-----------|-------------|
-| Programming | Python |
-| Analytics | Pandas, NumPy |
-| Visualization | Plotly |
-| Application Framework | Streamlit |
-| Artificial Intelligence | OpenAI API |
-| NLP | TextBlob |
-| Forecasting | Statsmodels, ARIMA |
-| Version Control | Git, GitHub |
-
----
-
-# 📊 Intelligence Modules
-
-| Module | Purpose |
-|----------|------------|
-| Executive Dashboard | Real-Time KPI Monitoring |
-| Recommendation Engine | AI-Powered Business Suggestions |
-| Forecasting Engine | Revenue Prediction & Trend Analysis |
-| Sentiment Analyzer | Customer Review Intelligence |
-| Analytics Hub | Product & Category Insights |
-| Conversational AI | Natural Language Business Queries |
-
----
-
-# 🚀 Key Business Insights
-
-The platform enables organizations to:
-
-- Monitor business performance in real time
-- Identify top-performing products and categories
-- Analyze customer sentiment and satisfaction
-- Forecast future revenue trends
-- Discover growth opportunities using AI recommendations
-- Interact with business data using natural language
-
----
-
-# 📂 Project Structure
-
-```text
-Scalable-AI-E-Commerce-Platform
-│
-├── dashboard.py
-├── chatbot.py
-├── forecasting.py
-├── recommendation_engine.py
-├── sentiment_analysis.py
-├── requirements.txt
-├── processed_data/
-├── screenshots/
-└── README.md
-```
-
----
-
-# 🚀 Installation
-
-### Clone Repository
+Use Python 3.13. Create an environment with `python -m venv .venv`. Activate it with `.\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` on Linux or macOS.
 
 ```bash
-git clone https://github.com/yourusername/scalable-ai-ecommerce-platform.git
-
-cd scalable-ai-ecommerce-platform
+python -m pip install -r requirements.txt
+python pipeline.py
+python pipeline.py
+python -m unittest discover -s tests -v
+python -m streamlit run app.py
 ```
 
-### Install Dependencies
+The first run creates a DuckDB warehouse under `runtime/`. On the second run, expect `Committed 0 | skipped 4`. The dashboard also works from the checked-in reports before a local build.
 
-```bash
-pip install -r requirements.txt
-```
+- **Late updates** lets you trace an order through the files and compare totals by city.
+- **Order value** lets you filter by city and category. Delhi has 43 delivered orders worth ₹3,299,038.
+- **Pipeline quality** shows the ledger, check results and rejected rows by reason.
 
-### Run Application
+[Operations and recovery](docs/operations.md) · [Schema and scope](docs/architecture.md) · [City comparison](screenshots/fulfilment-1.png) · [Earlier dashboard](docs/operations.md#earlier-analytics-dashboard)
 
-```bash
-streamlit run app.py
-```
+The project runs on one machine with one writer. Loading is incremental. Reconciliation and publication scan the full snapshot. GitHub Actions runs the 14 tests, rebuilds and replays the data, and publishes the PDF and Parquet files as workflow artifacts.
 
 ---
 
-# 🔮 Future Enhancements
-
-- Real-Time Streaming Analytics
-- Customer Segmentation Engine
-- Demand Forecasting
-- Inventory Optimization
-- AI Sales Assistant
-- Multi-Store Analytics
-- Advanced Recommendation Models
-- Cloud Deployment Pipeline
-
----
-
-# 💼 Resume Project Description
-
-```text
-Built an AI-powered E-Commerce Intelligence Platform featuring real-time business analytics, forecasting, recommendation systems, customer sentiment analysis, and conversational AI for data-driven decision-making.
-```
-
----
-
-# 👨‍💻 Author
-
-## Ravi Kumar Singh
-
-**Data Engineer | AI Engineer**
-
-💼 LinkedIn  
-https://www.linkedin.com/in/ravi-kumar-singh-99777a2a6
-
-💻 GitHub  
-https://github.com/mrravi07
-
-🌐 Portfolio  
-https://mrravi07.vercel.app
-
----
-
-<p align="center">
-  <b>Transforming Commerce Data into Business Intelligence</b>
-</p>
-
-<p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0D1117,100:FFD700&height=120&section=footer"/>
-</p>
+**Ravi Kumar Singh** · [Portfolio](https://mrravi07.vercel.app) · [LinkedIn](https://www.linkedin.com/in/ravi-kumar-singh-99777a2a6) · [GitHub](https://github.com/mrravi07)

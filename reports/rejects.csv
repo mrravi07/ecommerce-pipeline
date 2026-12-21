@@ -1,0 +1,13 @@
+batch,record_no,raw_id,raw_version,raw_status,reason
+04_backfill.csv,108,-1,1,Placed,Unknown order
+04_backfill.csv,109,1,0,Placed,Invalid version
+04_backfill.csv,110,1,4,Lost,Unsupported status
+04_backfill.csv,111,-2,1,Placed,Unknown order
+04_backfill.csv,112,2,0,Placed,Invalid version
+04_backfill.csv,113,2,4,Lost,Unsupported status
+04_backfill.csv,114,-3,1,Placed,Unknown order
+04_backfill.csv,115,3,0,Placed,Invalid version
+04_backfill.csv,116,3,4,Lost,Unsupported status
+04_backfill.csv,117,-4,1,Placed,Unknown order
+04_backfill.csv,118,4,0,Placed,Invalid version
+04_backfill.csv,119,4,4,Lost,Unsupported status

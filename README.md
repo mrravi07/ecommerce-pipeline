@@ -52,9 +52,11 @@ python -m streamlit run app.py
 
 The first run creates a DuckDB warehouse under `runtime/`. On the second run, expect `Committed 0 | skipped 4`. The dashboard also works from the checked-in reports before a local build.
 
-- **Late updates** lets you trace an order through the files and compare totals by city.
-- **Order value** lets you filter by city and category. Delhi has 43 delivered orders worth ₹3,299,038.
-- **Pipeline quality** shows the ledger, check results and rejected rows by reason.
+- **Late updates** lets you trace any affected order through the files, compare totals by city and category, search/filter affected orders, and toggle **Midnight Dark** mode.
+- **Order value** lets you filter by city, category, fulfilment group, and product search. Delhi has 43 delivered orders worth ₹3,299,038.
+- **Daily trends** plots daily gross vs. delivered revenue with the 21 December cutoff, 7-day rolling average, and a city-by-date heatmap.
+- **City & Products** adds an interactive City → Category Sunburst, Top Products leaderboard, City Performance Matrix, and a What-If late-event simulator.
+- **Pipeline quality** shows the end-to-end Sankey message flow, batch ledger, SQL/PyArrow reconciliation checks, and quarantined rows by reason.
 
 [Operations and recovery](docs/operations.md) · [Schema and scope](docs/architecture.md) · [City comparison](screenshots/fulfilment-1.png) · [Earlier dashboard](docs/operations.md#earlier-analytics-dashboard)
 
